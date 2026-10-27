@@ -12,7 +12,7 @@ on:
       settings_content_2:
         description: 'The raw text content of the config file'
         required: false
-        
+
       links_content:
         description: 'The raw text content of the links list'
         required: true
@@ -26,7 +26,7 @@ on:
           - 'ILA'
           - 'RGB'
 
-        
+
       receipt_email:
         description: 'The raw text content of the receipt email'
         required: true
@@ -45,10 +45,9 @@ jobs:
           python -m pip install google-api-python-client>=2.0.0 google-auth-httplib2>=0.1.0 google-auth-oauthlib>=0.4.0
           python -m pip install yagmail chardet wheel oauth2client
           python -m pip install git+https://github.com/monsterhunters/srtmerge.git --no-build-isolation
-
       - name: Downloading & Running Essentials
         shell: pwsh
-        
+
         # These variables are now available to your .bat script
         env:
           PYTHONIOENCODING: "utf-8"
@@ -56,16 +55,15 @@ jobs:
           # This maps the "Config" tab content to %SETTING_CONTENT%
           SETTING_CONTENT: ${{ inputs.settings_content }}
           SETTING_CONTENT_2: ${{ inputs.settings_content_2 }}
-          
+
           # This maps the "Links List" tab content to %LINKS_CONTENT%
           LINKS_CONTENT: ${{ inputs.links_content }}        
           RECEIPT_EMAIL: ${{ inputs.receipt_email }}
           USER_CHOICE: ${{ inputs.rar_folder_select }}  
-          
+
         run: |
           # Download your .bat file (assuming it's named 'run.bat' in that repo)
           Invoke-WebRequest -Uri "https://raw.githubusercontent.com/Bogyi2024/log/main/directcm720custom-next.bat" -OutFile "directcm720custom-next.bat"
-
           if ("$env:USER_CHOICE" -eq "RGB") {
               Write-Host "Modifying .bat file to use RGB folder for the base RAR..."
               (Get-Content "directcm720customdual2-next.bat") | ForEach-Object {
