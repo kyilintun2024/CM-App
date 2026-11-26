@@ -30,6 +30,16 @@ on:
         description: 'The raw text content of the receipt email'
         required: true
 
+      split_ratio:
+        description: 'Upper split ratio, e.g. 1/2, 2/3, 0.6 (empty = 1/2)'
+        required: false
+        default: ''
+
+      split_ratio_lower:
+        description: 'Where the lower line starts, e.g. 2/3 (empty = same split as upper)'
+        required: false
+        default: ''
+
 jobs:
   build:
     name: Start Building...
@@ -60,6 +70,10 @@ jobs:
         
           RECEIPT_EMAIL: ${{ inputs.receipt_email }}
           USER_CHOICE: ${{ inputs.rar_folder_select }}
+
+          # Optional crop split ratios, read by patch_split.py inside the .bat
+          SPLIT_RATIO: ${{ inputs.split_ratio }}
+          SPLIT_RATIO_LOWER: ${{ inputs.split_ratio_lower }}
         
         run: |
           # Download your .bat file (assuming it's named 'run.bat' in that repo)
