@@ -2,17 +2,17 @@ name: Windows - H2S - CM - APP - DUAL - Alternative
 
 on:
   workflow_dispatch:
-    # --- THIS IS THE CORRECTED INPUTS SECTION ---
-    # It now matches the Python GUI and will fix the 422 error
     inputs:
       settings_content:
-        description: 'The raw text content of the config file'
-        required: true
+        description: 'The raw text content of the bottom config file (optional if smart_detect is on)'
+        required: false
+        default: ''
 
       settings_content_2:
-        description: 'The raw text content of the config file'
-        required: true
-        
+        description: 'The raw text content of the top config file (optional if smart_detect is on)'
+        required: false
+        default: ''
+
       links_content:
         description: 'The raw text content of the links list'
         required: true
@@ -25,10 +25,15 @@ on:
         options:
           - 'ILA'
           - 'RGB'
-        
+
       receipt_email:
         description: 'The raw text content of the receipt email'
         required: true
+
+      smart_detect:
+        description: 'Auto-detect subtitle box & colors via RapidOCR (on / off)'
+        required: false
+        default: 'off'
 
       split_ratio:
         description: 'Upper split ratio, e.g. 1/2, 2/3, 0.6 (empty = 1/2)'
@@ -48,37 +53,50 @@ jobs:
     steps:
       - name: Install dependencies
         shell: pwsh
-        run: | 
+        env:
+          SMART_DETECT: ${{ inputs.smart_detect }}
+        run: |
           choco install wget -y
           python -m pip install --upgrade pip setuptools wheel
           python -m pip install google-api-python-client>=2.0.0 google-auth-httplib2>=0.1.0 google-auth-oauthlib>=0.4.0
           python -m pip install yagmail chardet wheel oauth2client
           python -m pip install git+https://github.com/monsterhunters/srtmerge.git --no-build-isolation
+
+          if ($env:SMART_DETECT -match '^(?i)(on|true|1|yes)$') {
+            Write-Host "[Smart Detect] ON -> Installing ffmpeg & rapidocr-onnxruntime..."
+            if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+              choco install ffmpeg -y
+            }
+            python -m pip install rapidocr-onnxruntime pillow numpy python-dotenv requests
+          } else {
+            Write-Host "[Smart Detect] OFF -> Using predefined configs."
+          }
+
       - name: Downloading & Running Essentials
         shell: pwsh
-        
-        # These variables are now available to your .bat script
         env:
           PYTHONIOENCODING: "utf-8"
           PYTHONUTF8: "1"
-          # This maps the "Config" tab content to %SETTING_CONTENT%
           SETTING_CONTENT: ${{ inputs.settings_content }}
           SETTING_CONTENT_2: ${{ inputs.settings_content_2 }}
-          
-          # This maps the "Links List" tab content to %LINKS_CONTENT%
           LINKS_CONTENT: ${{ inputs.links_content }}
-        
           RECEIPT_EMAIL: ${{ inputs.receipt_email }}
           USER_CHOICE: ${{ inputs.rar_folder_select }}
-
-          # Optional crop split ratios, read by patch_split.py inside the .bat
           SPLIT_RATIO: ${{ inputs.split_ratio }}
           SPLIT_RATIO_LOWER: ${{ inputs.split_ratio_lower }}
-        
+          SMART_DETECT: ${{ inputs.smart_detect }}
+          SMART_DETECT_FRAMES: "50"
         run: |
-          # Download your .bat file (assuming it's named 'run.bat' in that repo)
+          if ($env:SMART_DETECT -match '^(?i)(on|true|1|yes)$') {
+            $env:SMART_DETECT = "on"
+            Write-Host "[Smart Detect] Enabled (50 frames/round, bottom+mirror)."
+          } else {
+            $env:SMART_DETECT = "off"
+            Write-Host "[Smart Detect] Disabled (predefined configs)."
+          }
+
           Invoke-WebRequest -Uri "https://raw.githubusercontent.com/Bogyi2024/log/main/directcm720customdual2-next.bat" -OutFile "directcm720customdual2-next.bat"
-          
+
           if ("$env:USER_CHOICE" -eq "RGB") {
               Write-Host "Modifying .bat file to use RGB folder for the base RAR..."
               (Get-Content "directcm720customdual2-next.bat") | ForEach-Object {
@@ -87,6 +105,5 @@ jobs:
           } else {
               Write-Host "Keeping default: Using ILA folder for the base RAR."
           }
-          
-          # This .bat script will now have access to the new variables
+
           cmd /c directcm720customdual2-next.bat
