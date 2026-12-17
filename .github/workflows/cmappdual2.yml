@@ -35,6 +35,15 @@ on:
         required: false
         default: 'off'
 
+      max_lines:
+        description: 'Max subtitle lines to capture (2 = default 2-line max, 3 = 3-line max with smart split)'
+        type: choice
+        required: false
+        default: '2'
+        options:
+          - '2'
+          - '3'
+
       split_ratio:
         description: 'Upper split ratio, e.g. 1/2, 2/3, 0.6 (empty = 1/2)'
         required: false
@@ -86,13 +95,15 @@ jobs:
           SPLIT_RATIO_LOWER: ${{ inputs.split_ratio_lower }}
           SMART_DETECT: ${{ inputs.smart_detect }}
           SMART_DETECT_FRAMES: "50"
+          MAX_LINES: ${{ inputs.max_lines }}
         run: |
+          if (-not $env:MAX_LINES) { $env:MAX_LINES = "2" }
           if ($env:SMART_DETECT -match '^(?i)(on|true|1|yes)$') {
             $env:SMART_DETECT = "on"
-            Write-Host "[Smart Detect] Enabled (50 frames/round, bottom+mirror)."
+            Write-Host "[Smart Detect] Enabled (50 frames/round, bottom+mirror, max_lines=$env:MAX_LINES)."
           } else {
             $env:SMART_DETECT = "off"
-            Write-Host "[Smart Detect] Disabled (predefined configs)."
+            Write-Host "[Smart Detect] Disabled (predefined configs, max_lines=$env:MAX_LINES)."
           }
 
           Invoke-WebRequest -Uri "https://raw.githubusercontent.com/Bogyi2024/log/main/directcm720customdual2-next.bat" -OutFile "directcm720customdual2-next.bat"
